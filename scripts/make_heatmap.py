@@ -66,3 +66,8 @@ plt.tight_layout()
 out = ROOT / "reports/overleaf/fig_transfer_matrix.pdf"
 plt.savefig(out, bbox_inches="tight")
 print(f"wrote {out}")
+# PNG copy for the slide deck (python-pptx cannot embed PDF)
+png = ROOT / "reports/presentation/fig_transfer_matrix.png"
+png.parent.mkdir(parents=True, exist_ok=True)
+plt.savefig(png, bbox_inches="tight", dpi=200)
+print(f"wrote {png}")
