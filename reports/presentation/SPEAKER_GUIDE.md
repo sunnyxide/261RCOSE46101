@@ -34,7 +34,7 @@ Say it on slide 3 (foreshadow), prove it on slide 8 (the metric is entropy-confo
 
 Slides 6 and 8 get the most time (75–105s) — they carry the argument. If you run long, compress 10 and 11, never 6/7/8.
 
-**Pace check:** the speaker notes total ~1,660 words across the spine. At a calm ~115–120 wpm that's ~14 min — read the notes aloud once with a timer; if you finish under 13 or over 16, adjust slides 10/11, not the core.
+**Pace check:** the speaker notes total ~1,700 words across the spine. At a calm ~115–120 wpm that's ~14 min — read the notes aloud once with a timer; if you finish under 13 or over 16, adjust slides 10/11, not the core. **Buffer (from review):** the deck is ~15:00 on paper, i.e. tight with no slack for pauses or a "go back one slide." To bank ~1 min, compress **slide 10** (ablation → one line: "no active ingredient — all dims indistinguishable from vanilla") and trim **slide 11's CAS** to a single sentence ("LLM judges saw a style difference, no authenticity win"). Never compress 6/7/8.
 
 ---
 
@@ -44,7 +44,7 @@ Slides 6 and 8 get the most time (75–105s) — they carry the argument. If you
 - **S3 (Spoiler):** Pause after "the measurement itself turned out to be the problem." Let the teal box land. This is the promise the talk pays off.
 - **S6 (Heatmap):** Physically point at the boxed diagonal. "These should be greenest. They're not." Then the Run-H red row: "and the one big significant effect goes the wrong way." Don't rush — this is the result.
 - **S7 (Bug):** This is your integrity slide. Tell it as a story — "we almost reported wins." Showing you caught your own error is worth more than any positive number.
-- **S8 (Payload):** Slowest slide. Left chart = the confound (everyone below gold 1.38). Right chart = the entropy-free check that *isn't* significant. End on the screen line: "KS cannot adjudicate alignment under either decoding regime." This is the sentence a grader writes down.
+- **S8 (Payload):** Slowest slide. **Open with a transition** so it doesn't blur with slide 7: *"The bug explained away our fake wins; this is a separate and bigger problem — with the metric itself."* Left chart = the confound ("the trap" — everyone below gold 1.38). Right chart = the entropy-free check ("the clean check" — *not* significant). **Strong close (from review):** the confound runs in our adapters' favor (they emit higher entropy → mechanically lower KS) and they *still* don't win — so it makes the negative result stronger, not weaker. End on the screen line: "KS cannot *cleanly* adjudicate alignment under either decoding regime." This is the sentence a grader writes down.
 - **S11 (CAS):** ⚠️ **Do NOT say "our adapter won on authenticity."** Vanilla-3B on CN scored 3.98 > our best 3.93. Say: "no clean authenticity win; the panel confirms a style difference, nothing stronger." This is the exact uncontrolled-comparison trap to avoid. ⚠️ Also note the qualitative example is grounded in the *actual* stored output (backup B6): vanilla gives a generic functional list + a katakana slip (리フレッシュ); Cultural-KR reframes around 정서적 유대감 / 공동체 의식. Do **not** claim "nunchi / 2nd-3rd venues" on stage — the paper's §5.1 says it, but the stored 회식 output doesn't show it. Quote what's on B6.
 - **S13:** Slow down for the thesis box. Land the plane on the one sentence.
 
@@ -71,6 +71,21 @@ Slides 6 and 8 get the most time (75–105s) — they carry the argument. If you
 
 **Q: "How is KS 'entropy-confounded' — explain concretely?"**
 > Greedy decoding makes all samples per question identical (one-hot), so KS just compares the top answer to the gold distribution. Under temperature 0.7 the outputs spread and KS drops — but the gold distribution has 1.38 bits of entropy while even our most diffuse model reaches 0.43. KS is dominated by that entropy gap, so it mechanically rewards spread, not correctness. Proof: when we use an entropy-*independent* metric (mode-match), the 7B advantage (0.547 vs 0.427) is no longer significant. *(→ B3)*
+
+**Q: "Aren't you just underpowered — a negative result because n=150 is too small?"**
+> Partly, and we say so: bootstrap half-widths of ±0.036–0.046 give a minimum detectable KS shift of ~0.08, so effects smaller than that are below our resolution. But two things keep the null honest: (1) the entropy confound *favors* the adapters (they emit higher-entropy outputs that mechanically lower KS), so a hidden small effect would be *inflated*, not hidden — and they still don't win; (2) the multi-seed cross-seed mean (0.617±0.025) sits above vanilla. *(→ B4)*
+
+**Q: "Why compare the 7B adapter to Vanilla-3B?"**
+> We don't — the matrix includes Vanilla-7B as the proper same-size control (KS_KR 0.607). Cultural-KR-7B (0.535) is nominally better but the CIs overlap, so it's suggestive, not significant. The blanket "no adapter beats vanilla" holds against the size-matched baseline too. *(→ B1)*
+
+**Q: "Why trust LLM judges (GPT/Claude) for *Korean* cultural authenticity — isn't that circular?"**
+> It's a known limitation — we don't claim the panel proves alignment, only a style difference, and even there it shows no clean win. The fix is human evaluation: we built the blind native-speaker kit (fixed seed) and validating the judges against it is the immediate next step.
+
+**Q: "Qwen2.5 is a Chinese model — is the 'Korean' gap partly a backbone mismatch?"**
+> Possibly, and that's exactly why a Korean-pretrained backbone (EXAONE-7.8B) is our first future-work item. Our finding — that the KS metric is confounded — is backbone-independent, so it holds regardless.
+
+**Q: "Four silent bugs — how do you know you caught them all?"**
+> We can't prove zero remaining, but each fix was verified against an independent re-run and logged in `decisions/`; the HAE-RAE/CAS fixes moved coverage from 0 to 55–60/60, a visible sanity signal. The decision log documents the audit.
 
 **Q: "Why not a larger / Korean-native model like EXAONE?"**
 > Compute budget — single L4, course AWS credits. It's our first future-work item; the blind human-eval kit is already built for when we do.

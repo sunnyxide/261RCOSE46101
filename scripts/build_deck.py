@@ -330,7 +330,7 @@ bullets(s, [
     ("If conditioning worked, the boxed in-distribution diagonal would be the greenest cell in each row.", 0, DARK, True),
     ("It is not.", 1, RED, True),
     ("No adapter significantly beats Vanilla-3B on its own culture — all 95% CIs overlap the baseline.", 0, DARK, False),
-    ("The one large, significant effect runs the wrong way: Cultural-US (Run-H) degrades alignment on every target.", 0, RED, False),
+    ("The one large, significant effect runs the wrong way: Cultural-US (Run-H) degrades on every target — likely overfit (3 epochs / 3,420 rows), so we discount it.", 0, RED, False),
 ], top, left=Inches(7.0), width=Inches(5.9), size=17)
 footer(s, 6)
 add_notes(s, """
@@ -385,7 +385,7 @@ bullets(s, [
     ("KS does fall — but it tracks output entropy, not the adapter.", 0, RED, True),
     ("Gold entropy = 1.38 bits; best model only 0.43 → KS is dominated by the entropy gap.", 0, DARK, False),
     ("Entropy-free mode-match: 7B is directional (0.547 vs 0.427) but not significant at n=150.", 0, DARK, False),
-    ("⇒ GO-KS cannot adjudicate cultural alignment under either decoding regime.", 0, NAVY, True),
+    ("⇒ GO-KS cannot cleanly adjudicate cultural alignment under either decoding regime.", 0, NAVY, True),
 ], top + Inches(0.1), left=Inches(8.5), width=Inches(4.5), size=14, gap=8)
 footer(s, 8)
 add_notes(s, """
@@ -404,6 +404,11 @@ mode — the 7B adapter is directionally better but the confidence intervals
 overlap; it's not significant. The conclusion is bigger than our adapters:
 GlobalOpinionQA-KS, the standard metric, cannot cleanly judge distributional
 cultural alignment under greedy *or* sampled decoding. The metric is confounded.
+And note the direction: the confound actually *favors* our adapters — they emit
+higher-entropy outputs (0.38–0.43 vs vanilla's 0.14–0.16), which mechanically
+lowers KS — yet they still don't significantly win. So the confound makes our
+negative result stronger, not weaker. (If a professor asks "doesn't sampling
+help the adapters?" — yes, and they still don't beat baseline.)
 """)
 
 # ============================================================================
@@ -415,22 +420,23 @@ bullets(s, [
     ("(1) KoBBQ debiasing is real — but asymmetric:", 0, DARK, True),
     ("US −18pp · CN −24pp  (strong)    vs    KR −4.5pp · JP −7pp  (weak)", 1, BLUE, True),
     ("…and follows no clean predictor — not data source, not corpus size (smallest corpus, CN @ 740 rows, debiases the most).", 1, GREY, False),
-    ("(2) Scale reversal — for Korean (the only culture trained at both scales), the 7B adapter debiases worse than the 3B (0.420 vs 0.405).", 0, DARK, True),
-    ("Distributional alignment ≠ stereotype debiasing — two distinct objectives that must be addressed separately.", 0, RED, True),
-], top, size=18)
+    ("(2) Scale caution — for Korean (only culture trained at both scales), the 7B adapter debiases no better than 3B (0.420 vs 0.405) and worse than the stronger Vanilla-7B (0.345). A directional caution, not a large effect.", 0, DARK, True),
+    ("We can measure debiasing (KoBBQ) but not alignment (KS) with current tools — so the two behave as distinct objectives here, not one.", 0, RED, True),
+], top, size=17)
 footer(s, 9)
 add_notes(s, """
-[9:00–10:15]  So what survived? Two robust asymmetries — and these are real
-findings, not noise. First, on KoBBQ bias, the adapters *do* debias — but wildly
-unevenly. The US and China adapters cut bias by 18 and 24 points, strongly. Korea
-and Japan barely move — 4.5 and 7 points. And here's the puzzle: nothing predicts
-which is which. It's not the data source, and it's not corpus size — in fact the
-*smallest* corpus, Chinese at 740 rows, debiases the *most*, the opposite of a
-data-volume story. So we report it as an empirical asymmetry, honestly, without
-inventing a mechanism. Second, a scale reversal: Korean is the only culture we
-trained at both 3B and 7B, and the bigger 7B adapter actually debiases *worse*.
-The takeaway across both: distributional alignment and stereotype debiasing are
-genuinely different objectives. You can move one without the other.
+[9:00–10:15]  So what survived? First, a robust one: on KoBBQ bias the adapters
+*do* debias — but wildly unevenly. The US and China adapters cut bias by 18 and
+24 points, strongly. Korea and Japan barely move — 4.5 and 7 points. And here's
+the puzzle: nothing predicts which is which. It's not the data source, and it's
+not corpus size — in fact the *smallest* corpus, Chinese at 740 rows, debiases
+the *most*, the opposite of a data-volume story. We report it as an empirical
+asymmetry, honestly, without inventing a mechanism. Second, a weaker but
+suggestive caution: Korean is the only culture we trained at both scales, and the
+7B adapter debiases no better than the 3B and worse than the stronger vanilla-7B
+baseline — a directional warning that scaling up isn't automatically safer, not a
+large effect. The honest takeaway across both: we can *measure* debiasing but not
+alignment with current tools, so the two behave here as distinct objectives.
 """)
 
 # ============================================================================
@@ -598,7 +604,7 @@ add_table(s, [
 ], top, fs=12, header_fs=12)
 tf = textbox(s, Inches(0.6), Inches(6.7), SW - Inches(1.2), Inches(0.5))
 r = tf.paragraphs[0].add_run(); _set(r, 12, GREY, italic=True)
-r.text = "±0.04–0.046 half-width 95% bootstrap CI (10K resamples). Red = Cultural-US, uniformly degraded (the only significant in-distribution non-overlap)."
+r.text = "±0.036–0.046 half-width 95% bootstrap CI (10K resamples). Red = Cultural-US, uniformly degraded (the only significant in-distribution non-overlap)."
 add_notes(s, "Use for: 'show me all the numbers' / 'which cells are significant'. Run-H is the only significant in-distribution non-overlap, and it's a degradation.")
 
 # ---- B2: Korean baselines --------------------------------------------------
@@ -641,15 +647,16 @@ bullets(s, [
     ("Multi-seed Cultural-KR (seeds 42 / 123 / 7777): cross-seed mean 0.617 ± 0.025 on KR.", 0, DARK, True),
     ("Within-seed bootstrap half-width is ±0.044 — wider than the cross-seed spread, so the null is not single-seed luck.", 1, GREY, False),
     ("Only non-overlapping in-distribution cell across the whole matrix = Cultural-US degradation.", 0, RED, True),
-], top, size=18)
-add_notes(s, "Use for: 'is this just noise / one seed?' No — cross-seed mean 0.617±0.025 sits above vanilla 0.590 and the within-seed CI is wider than the cross-seed spread. Negative result is stable.")
+    ("Minimum detectable effect: half-widths ±0.036–0.046 → we can resolve KS shifts ≳0.08. Smaller effects are below our resolution — an honest power caveat, not proof of zero.", 0, DARK, False),
+], top, size=17)
+add_notes(s, "Use for: 'is this just noise / one seed?' No — cross-seed mean 0.617±0.025 sits above vanilla 0.590 and the within-seed CI is wider than the cross-seed spread. AND for 'aren't you just underpowered?': yes at small effect sizes (MDE ≈0.08) — we say so; but the confound favoring adapters (slide 8) means even a hidden small effect would be inflated, not hidden, so the null is still the honest read.")
 
 # ---- B5: Q&A crib ----------------------------------------------------------
 s = prs.slides.add_slide(BLANK); bg(s, LIGHT)
 top = title_bar(s, "Anticipated questions (crib)", "Backup B5")
 bullets(s, [
     ("'Did your method work at all?' → KoBBQ debiasing is real (US −18, CN −24). Distributional alignment isn't measurable with the available metric. Two distinct objectives.", 0, DARK, False),
-    ("'Cultural-US debiases KoBBQ −18pp yet degrades KS everywhere — contradiction?' → No: bias-rate and distributional alignment are different axes; that tension IS the thesis. We discount Run-H's KS as a 3-epoch/3,420-row overfit, but its −18pp KoBBQ is on a separate benchmark and still measured.", 0, DARK, False),
+    ("'You discard Run-H's KS as overfit but keep its KoBBQ — discarding your only significant result?' → Our one significant adapter effect is a *degradation*; keeping it wouldn't rescue the hypothesis, it buries it further. KoBBQ (bias rate) & KS (distributional) are different benchmarks. Run-H overfits (3 epochs / 3,420 rows = 95% of the 3,600-row US corpus); its −18pp KoBBQ stands on a separate axis. And the thing we DO claim significant — the slide-8 entropy confound — is a clean positive demonstration, not a discarded null.", 0, DARK, False),
     ("'Isn't a negative result a failed experiment?' → The metric contribution + two robust asymmetries are the deliverables; a broken-metric finding generalizes beyond our adapters.", 0, DARK, False),
     ("'Why Hofstede if it's contested?' → structuring heuristic for the prompt, not ground truth; ablation shows no single dimension dominates anyway.", 0, DARK, False),
 ], top, size=15, gap=12)
